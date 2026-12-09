@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""공고 본문과 내 사실 원장(profile.md)을 Claude API로 대조한다.
+"""공고 본문과 내 사실 원장(profile.md)을 Claude로 대조한다.
+
+ANTHROPIC_API_KEY가 있으면 Claude API(SDK)로, 없으면 로그인된 Claude Code(`claude -p`)로 실행한다.
 
   python3 match.py 공고.txt [profile.md]      # 결과 JSON을 stdout으로
   python3 match.py --selftest                 # API 호출 없이 근거 검증 로직만 확인
@@ -10,7 +12,9 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -65,6 +69,16 @@ def verify(result: dict, profile: str) -> dict:
 
 
 def match(posting: str, profile: str) -> dict:
+    prompt = f"<profile>\n{profile}\n</profile>\n\n<posting>\n{posting}\n</posting>"
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        # API 키 없이 각자의 Claude Code 구독 로그인으로 실행
+        run = subprocess.run(["claude", "-p", "--output-format", "json", "--system-prompt", SYSTEM,
+                              "--json-schema", json.dumps(SCHEMA)], input=prompt, capture_output=True, text=True)
+        out = json.loads(run.stdout) if run.returncode == 0 else {}
+        if out.get("is_error", True) or "structured_output" not in out:
+            raise SystemExit(f"claude -p 실패: {(run.stderr or run.stdout)[:300]}")
+        return verify(out["structured_output"], profile)
+
     import anthropic  # 여기서 불러와 --selftest는 패키지 없이도 돈다
 
     client = anthropic.Anthropic()  # ANTHROPIC_API_KEY 또는 `ant auth login`
@@ -75,7 +89,7 @@ def match(posting: str, profile: str) -> dict:
         fallbacks="default",  # 분류기가 거절하면 서버가 다른 모델로 다시 실행
         output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
         system=SYSTEM,
-        messages=[{"role": "user", "content": f"<profile>\n{profile}\n</profile>\n\n<posting>\n{posting}\n</posting>"}],
+        messages=[{"role": "user", "content": prompt}],
     )
     if response.stop_reason != "end_turn":
         raise SystemExit(f"응답이 끝까지 오지 않음: stop_reason={response.stop_reason}")

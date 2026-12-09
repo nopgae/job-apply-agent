@@ -4,7 +4,7 @@
 **지원서 제출은 자동화하지 않습니다.** 제출과 메시지 발송은 건마다 사람이 승인한 뒤에만 합니다.
 
 ```
-수집(collect/)  →  대조(match.py, Claude API)  →  초안 작성(사람 + AI)  →  사실 검사(claims.py)  →  사람 승인  →  제출
+수집(collect/)  →  대조(match.py, Claude)  →  초안 작성(사람 + AI)  →  사실 검사(claims.py)  →  사람 승인  →  제출
 ```
 
 ## 왜 만들었나
@@ -24,7 +24,7 @@ AI로 자소서를 쓰면 해 본 적 없는 경험이 그럴듯하게 섞여 �
 | `collect/li.py` | LinkedIn 공개 검색 (요청 사이 8초 대기) |
 | `collect/lk.py` | 링커리어 최신 공고 |
 | `collect/jasoseol_aside.js` | 자소설닷컴 (로그인된 브라우저에서 실행) |
-| `match.py` | 공고 요건을 원장과 대조해 JSON으로 출력 (Claude API, 구조화 출력) |
+| `match.py` | 공고 요건을 원장과 대조해 JSON으로 출력 (Claude 구조화 출력, JSON 스키마) |
 | `claims.py` | 자소서 초안의 숫자·금지 표현 검사 |
 
 수집 스크립트는 파이썬 표준 라이브러리만 씁니다. 결과는 TSV로 stdout에 나옵니다.
@@ -38,12 +38,14 @@ cp forbidden.example.tsv forbidden.tsv
 python3 collect/sr.py "AI 엔지니어" "AX" > out/sr.tsv
 printf '55719190\t회사명\n' > out/pick.tsv && python3 collect/det.py out/pick.tsv > out/posting.txt
 
-pip install -r requirements.txt
-export ANTHROPIC_API_KEY=...                # 또는 ant auth login
 python3 match.py out/posting.txt            # 요건별 met / partial / missing + 근거 인용
 
 python3 claims.py drafts/자소서.txt          # 문제가 있으면 종료 코드 1
 ```
+
+`match.py`는 API 키 없이 돕니다. 로그인된 Claude Code(`claude -p --json-schema`)를 불러 각자의 구독 계정으로 실행합니다.
+`ANTHROPIC_API_KEY`가 설정돼 있으면 대신 Claude API(파이썬 SDK, `pip install -r requirements.txt`)로 호출합니다.
+API 경로는 아직 실제 키로 실행해 보지 않았습니다.
 
 `match.py` 출력 예시(형식):
 
