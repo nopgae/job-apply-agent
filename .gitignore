@@ -1,0 +1,7 @@
+# 개인 자료는 올리지 않는다
+profile.md
+forbidden.tsv
+out/
+drafts/
+.venv/
+__pycache__/
