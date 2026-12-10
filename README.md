@@ -24,7 +24,8 @@ AI로 자소서를 쓰면 해 본 적 없는 경험이 그럴듯하게 섞여 �
 | `collect/li.py` | LinkedIn 공개 검색 (요청 사이 8초 대기) |
 | `collect/lk.py` | 링커리어 최신 공고 |
 | `collect/jasoseol_aside.js` | 자소설닷컴 (로그인된 브라우저에서 실행) |
-| `collect/wanted_aside.js` | 원티드 신입·서울 검색 (로그인된 Aside에서 검색어마다 따로 실행 — 한 번에 2분을 넘기면 연결이 끊김) |
+| `collect/wanted_run.py` | 원티드 신입·서울 검색어 하나 실행. 하루 8개 상한, 차단 신호 시 기록하고 멈춤 (`--selftest`) |
+| `collect/wanted_aside.js` | 위 실행기가 Aside에서 돌리는 스크립트. 차단·제한 문구나 HTTP 403/429가 보이면 카드를 읽지 않고 `BLOCKED` 출력 |
 | `collect/new_only.py` | 지난 수집과 비교해 처음 보는 공고만 남김 (`new_only.py 오늘.tsv 지난.tsv ...`) |
 | `match.py` | 공고 요건을 원장과 대조해 JSON으로 출력 (Claude 구조화 출력, JSON 스키마) |
 | `claims.py` | 자소서 초안의 숫자·금지 표현 검사 |
@@ -69,12 +70,14 @@ API 경로는 아직 실제 키로 실행해 보지 않았습니다.
 ```bash
 python3 match.py --selftest     # 인용 검증 로직 (API 호출 없음)
 python3 claims.py --selftest
+python3 collect/wanted_run.py --selftest   # 원티드 하루 상한·차단 기록
 ```
 
 ## 지키는 선
 
 - 제출·발송은 사람이 건별로 승인합니다. 로그인과 비밀번호 입력도 사람이 합니다.
-- 접속을 막은 사이트는 우회하지 않습니다. 원티드는 스크립트 요청을 403으로 막아, 사용자가 직접 로그인한 Aside 브라우저 화면에서만 읽습니다.
+- 접속을 막은 사이트는 우회하지 않습니다.
+- 원티드는 하루 검색어 상한(8개)을 두고, 로그인한 브라우저에서 사람이 보는 속도로 읽습니다. 차단 신호가 보이면 멈춥니다(`collect/wanted_run.py`가 날짜별 횟수와 차단 기록을 지킴).
 - 개인 자료(원장, 금지 표현, 수집 결과, 초안)는 `.gitignore`로 저장소에 올리지 않습니다.
 
 ## Aside에서 돌릴 때
