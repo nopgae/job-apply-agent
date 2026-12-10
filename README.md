@@ -24,6 +24,8 @@ AI로 자소서를 쓰면 해 본 적 없는 경험이 그럴듯하게 섞여 �
 | `collect/li.py` | LinkedIn 공개 검색 (요청 사이 8초 대기) |
 | `collect/lk.py` | 링커리어 최신 공고 |
 | `collect/jasoseol_aside.js` | 자소설닷컴 (로그인된 브라우저에서 실행) |
+| `collect/wanted_aside.js` | 원티드 신입·서울 검색 (로그인된 Aside에서 검색어마다 따로 실행 — 한 번에 2분을 넘기면 연결이 끊김) |
+| `collect/new_only.py` | 지난 수집과 비교해 처음 보는 공고만 남김 (`new_only.py 오늘.tsv 지난.tsv ...`) |
 | `match.py` | 공고 요건을 원장과 대조해 JSON으로 출력 (Claude 구조화 출력, JSON 스키마) |
 | `claims.py` | 자소서 초안의 숫자·금지 표현 검사 |
 
