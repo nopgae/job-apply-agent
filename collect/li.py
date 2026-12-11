@@ -6,8 +6,8 @@
   python3 collect/li.py --selftest
 
 - 하루 검색어 6개, 요청 30회까지(날짜별 기록). 넘으면 요청하지 않고 멈춘다.
-- 429·999 응답, authwall, 로그인 페이지로 돌려보내면 차단 기록을 남기고 그날은 더 요청하지 않는다.
-  재시도하지 않는다. 기록 파일은 다음 날에도 남으므로 사용자가 확인하고 지운다.
+- HTTP 429(요청 과다)는 그날만 막는다(<날짜>.blocked). 재시도하지 않고, 다음 날 자동으로 다시 연다.
+- 999·authwall·로그인 요구는 blocked.txt에 남기고, 사용자가 확인하고 지울 때까지 막는다.
 - 검색어당 2쪽(20건), 요청 사이 8초.
 """
 from __future__ import annotations
@@ -33,10 +33,12 @@ class Stop(Exception):
     pass
 
 
-def refusal(kw: int, req: int, blocked: str | None, new_kw: int = 0) -> str | None:
+def refusal(kw: int, req: int, blocked: str | None, new_kw: int = 0, day_blocked: str | None = None) -> str | None:
     """요청하면 안 되는 이유. 괜찮으면 None. new_kw는 이번에 새로 쓸 검색어 수."""
     if blocked is not None:
         return f"차단 기록 있음({blocked.strip()}). 사용자가 확인하고 {STATE}/blocked.txt를 지우기 전에는 요청하지 않음"
+    if day_blocked is not None:
+        return f"오늘 429 받음({day_blocked.strip()}). 내일 다시 엶"
     if kw + new_kw > KW_LIMIT:
         return f"오늘 검색어 {kw}개 사용, {new_kw}개 추가 시 하루 상한 {KW_LIMIT}개 초과 → 거부"
     if req >= REQ_LIMIT:
@@ -56,14 +58,16 @@ def block_signal(status: int, final_url: str, body: str) -> str | None:
 
 
 class Guard:
-    def __init__(self) -> None:
+    def __init__(self, today: str | None = None) -> None:
         STATE.mkdir(parents=True, exist_ok=True)
-        self.today = datetime.date.today().isoformat()
+        self.today = today or datetime.date.today().isoformat()
         self.file, self.block = STATE / f"{self.today}.json", STATE / "blocked.txt"
+        self.day_block = STATE / f"{self.today}.blocked"
         self.n = json.loads(self.file.read_text()) if self.file.exists() else {"kw": 0, "req": 0}
 
     def check(self, new_kw: int = 0) -> None:
-        why = refusal(self.n["kw"], self.n["req"], self.block.read_text() if self.block.exists() else None, new_kw)
+        read = lambda f: f.read_text() if f.exists() else None
+        why = refusal(self.n["kw"], self.n["req"], read(self.block), new_kw, read(self.day_block))
         if why:
             raise Stop(why)
 
@@ -78,8 +82,9 @@ class Guard:
             status, final, body = e.code, url, ""
         sig = block_signal(status, final, body)
         if sig:
-            self.block.write_text(f"{self.today} {sig} {url}\n")
-            raise Stop(f"LinkedIn 차단 신호: {sig} → 기록하고 오늘 멈춤 ({self.block})")
+            f = self.day_block if sig == "HTTP 429" else self.block
+            f.write_text(f"{self.today} {sig} {url}\n")
+            raise Stop(f"LinkedIn 차단 신호: {sig} → 기록하고 멈춤 ({f})")
         if status != 200:
             raise Stop(f"HTTP {status}: {url}")
         time.sleep(8)
@@ -121,7 +126,27 @@ def selftest() -> None:
     assert refusal(0, 0, None, new_kw=KW_LIMIT) is None
     assert "상한" in refusal(KW_LIMIT - 1, 0, None, new_kw=2)
     assert "상한" in refusal(0, REQ_LIMIT, None)
-    assert "차단" in refusal(0, 0, "2026-12-11 HTTP 429")
+    assert "차단" in refusal(0, 0, "2026-12-11 authwall")
+    assert "내일" in refusal(0, 0, None, day_blocked="2026-12-11 HTTP 429")
+    # 429 기록은 그날 파일에만: 다음 날 Guard는 그 파일을 보지 않으므로 열림
+    assert refusal(0, 0, None, day_blocked=None) is None
+    assert "차단" in refusal(0, 0, "x 999", day_blocked="y 429")  # 영구 차단이 먼저
+    global STATE
+    import tempfile
+    STATE = Path(tempfile.mkdtemp())
+    (STATE / "2026-12-11.blocked").write_text("2026-12-11 HTTP 429 x")
+    try:
+        Guard("2026-12-11").check()
+        raise AssertionError("429 받은 날은 막혀야 함")
+    except Stop:
+        pass
+    Guard("2026-12-12").check()  # 다음 날은 열림
+    (STATE / "blocked.txt").write_text("2026-12-12 authwall x")
+    try:
+        Guard("2026-12-13").check()
+        raise AssertionError("authwall은 날이 바뀌어도 막혀야 함")
+    except Stop:
+        pass
     assert block_signal(429, "", "") == "HTTP 429" and block_signal(999, "", "") == "HTTP 999"
     assert block_signal(200, "https://www.linkedin.com/authwall?trk=x", "") == "authwall"
     assert block_signal(200, "https://www.linkedin.com/uas/login?session_redirect=x", "") == "로그인 요구"
