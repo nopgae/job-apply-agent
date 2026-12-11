@@ -1,12 +1,13 @@
-import sys,re,html,urllib.request,concurrent.futures as cf
-def get(rid):
+"""잡코리아 공고 본문. python3 jkd.py 공고ID… > posting.txt. 한 공고에 요청 2회(제목·본문), 한 번에 하나씩 pace를 거친다."""
+import sys,re,html
+import pace
+for rid in sys.argv[1:]:
     H={'User-Agent':'Mozilla/5.0 Chrome/130','Referer':'https://www.jobkorea.co.kr/Recruit/GI_Read/'+rid}
-    a=urllib.request.urlopen(urllib.request.Request('https://www.jobkorea.co.kr/Recruit/GI_Read/'+rid,headers=H),timeout=20).read().decode('utf8','ignore')
-    t=re.search(r'<title>(.*?)</title>',a,re.S).group(1)
-    s=urllib.request.urlopen(urllib.request.Request('https://www.jobkorea.co.kr/Recruit/GI_Read_Comt_Ifrm?Gno='+rid,headers=H),timeout=20).read().decode('utf8','ignore')
+    try:
+        a=pace.fetch('jobkorea','https://www.jobkorea.co.kr/Recruit/GI_Read/'+rid,H)
+        s=pace.fetch('jobkorea','https://www.jobkorea.co.kr/Recruit/GI_Read_Comt_Ifrm?Gno='+rid,H)
+    except pace.Stop as e: sys.exit(str(e))
+    t=re.search(r'<title>(.*?)</title>',a,re.S); t=html.unescape(t.group(1)).strip() if t else ''
     s=re.sub(r'<(script|style)[^>]*>.*?</\1>','',s,flags=re.S)
     x=html.unescape(re.sub(r'<br\s*/?>|</(p|div|li|tr|td|h\d)>','\n',s)); x=re.sub(r'<[^>]+>','',x); x=re.sub(r'[ \t\xa0​]+',' ',x); x=re.sub(r'\n\s*\n+','\n',x)
-    return rid,html.unescape(t).strip(),x
-with cf.ThreadPoolExecutor(6) as ex:
-    for rid,t,x in ex.map(get,sys.argv[1:]):
-        print(f'##### {rid} {t} (len {len(x)})'); print(x[:int(1300)])
+    print(f'##### {rid} {t} (len {len(x)})'); print(x[:1300],flush=True)

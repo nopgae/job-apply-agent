@@ -19,12 +19,13 @@ AI로 자소서를 쓰면 해 본 적 없는 경험이 그럴듯하게 섞여 �
 
 | 파일 | 하는 일 |
 |---|---|
+| `collect/pace.py` | 모든 수집 요청이 거치는 속도 조절: 사이트별 잠금(한 번에 하나), 무작위 간격, 하루 요청·검색어 상한, 하루 1번 수집, 차단 시 쉬는 기간 (`--selftest`, 인자 없이 실행하면 오늘 사용량) |
 | `collect/sr.py` `det.py` | 사람인 검색 결과와 공고 본문 |
 | `collect/jk.py` `jkm.py` `jkd.py` | 잡코리아 검색 결과, 마감·경력 조건, 공고 본문 |
-| `collect/li.py` | LinkedIn 공개 검색과 공고 본문(`--detail`). 하루 검색어 6개·요청 30회 상한. 429는 그날만 멈추고 다음 날 다시 열며, 999·authwall·로그인 요구는 사용자가 기록을 지울 때까지 멈춤 (`--selftest`) |
+| `collect/li.py` | LinkedIn 공개 검색과 공고 본문(`--detail`) |
 | `collect/lk.py` | 링커리어 최신 공고 |
-| `collect/jasoseol_aside.js` | 자소설닷컴 (로그인된 브라우저에서 실행) |
-| `collect/wanted_run.py` | 원티드 신입·서울 검색어 하나 실행. 하루 8개 상한, 차단 신호 시 기록하고 멈춤 (`--selftest`) |
+| `collect/aside_run.py` | Aside로 여는 사이트 실행기: `aside_run.py wanted "검색어"`(원티드 신입·서울 검색어 하나), `aside_run.py jasoseol`. 스크립트가 `BLOCKED`를 내면 pace에 기록하고 멈춤 |
+| `collect/jasoseol_aside.js` | 자소설닷컴 검색 목록(5쪽, 쪽 사이 10~20초). 차단·보안문자가 보이면 `BLOCKED` 출력 |
 | `collect/wanted_aside.js` | 위 실행기가 Aside에서 돌리는 스크립트. 차단·제한 문구나 HTTP 403/429가 보이면 카드를 읽지 않고 `BLOCKED` 출력 |
 | `collect/new_only.py` | 지난 수집과 비교해 처음 보는 공고만 남김 (`new_only.py 오늘.tsv 지난.tsv ...`) |
 | `match.py` | 공고 요건을 원장과 대조해 JSON으로 출력 (Claude 구조화 출력, JSON 스키마) |
@@ -70,16 +71,26 @@ API 경로는 아직 실제 키로 실행해 보지 않았습니다.
 ```bash
 python3 match.py --selftest     # 인용 검증 로직 (API 호출 없음)
 python3 claims.py --selftest
-python3 collect/wanted_run.py --selftest   # 원티드 하루 상한·차단 기록
-python3 collect/li.py --selftest           # LinkedIn 하루 상한·차단 신호
+python3 collect/pace.py --selftest         # 간격 범위·하루 상한·쉬는 기간 계산·차단 신호 분류
 ```
 
 ## 지키는 선
 
 - 제출·발송은 사람이 건별로 승인합니다. 로그인과 비밀번호 입력도 사람이 합니다.
 - 접속을 막은 사이트는 우회하지 않습니다.
-- 원티드는 하루 검색어 상한(8개)을 두고, 로그인한 브라우저에서 사람이 보는 속도로 읽습니다. 차단 신호가 보이면 멈춥니다(`collect/wanted_run.py`가 날짜별 횟수와 차단 기록을 지킴).
-- LinkedIn 공개 검색은 하루 검색어 6개·요청 30회까지만 보내고, 429가 오면 재시도하지 않고 그날 멈추며, 999·authwall·로그인 요구가 오면 사용자가 확인할 때까지 멈춥니다(`collect/li.py`).
+- 모든 수집 요청은 `collect/pace.py`를 거칩니다. 상태는 `~/work/resume/scrapers/pace/`에 둡니다.
+
+  | 사이트 | 요청 사이 간격 | 하루 상한 |
+  |---|---|---|
+  | LinkedIn 공개 검색 | 45~90초 | 요청 10회·검색어 2개 |
+  | 사람인·잡코리아 | 8~15초 | 각 40회 |
+  | 링커리어 | 8~15초 | 20회 |
+  | 원티드(Aside) | 10~20초 | 검색어 8개 |
+  | 자소설(Aside) | 10~20초 | 1회 |
+
+  - 한 사이트에는 한 번에 요청 하나만 보냅니다. 검색 목록 수집은 사이트마다 하루 1번입니다(원티드는 검색어 상한으로 대신함).
+  - 429·403·"비정상 접근"이 오면 재시도하지 않고 그 사이트를 멈춥니다. 받은 날과 다음 날을 쉬고, 7일 안에 또 받으면 3일을 쉽니다.
+  - 999·authwall·로그인 요구·보안문자가 오면 `<사이트>.manual` 파일을 남기고, 사람이 확인하고 지울 때까지 멈춥니다.
 - 개인 자료(원장, 금지 표현, 수집 결과, 초안)는 `.gitignore`로 저장소에 올리지 않습니다.
 
 ## Aside에서 돌릴 때
