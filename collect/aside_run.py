@@ -44,8 +44,27 @@ def main(site: str, kw: str = "") -> int:
     return 0
 
 
+def selftest() -> None:
+    """가짜 aside 출력으로: 429 → 쉬는 기간, 보안문자 → 수동, 정상 → 0."""
+    import tempfile
+    import types
+    pace.STATE, pace.gap = Path(tempfile.mkdtemp()), lambda s: 0
+    for out, want in (("BLOCKED HTTP 429", "timed"), ("BLOCKED 보안문자", "manual"), ("ROW\t1\tx", None)):
+        for f in pace.STATE.glob("*.json"):
+            f.unlink()
+        (pace.STATE / "jasoseol.manual").unlink(missing_ok=True)
+        subprocess.run = lambda *a, **k: types.SimpleNamespace(stdout=out + "\n")
+        code = main("jasoseol")
+        got = "manual" if (pace.STATE / "jasoseol.manual").exists() else ("timed" if pace.load("jasoseol").get("rest_until") else None)
+        assert (got, code) == (want, 0 if want is None else 2), (out, got, code)
+    print("selftest ok")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if a == ["--selftest"]:
+        selftest()
+        sys.exit()
     if len(a) == 2 and a[0] == "wanted" or a == ["jasoseol"]:
         sys.exit(main(*a))
     sys.exit(__doc__)

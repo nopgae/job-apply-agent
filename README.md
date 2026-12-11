@@ -72,6 +72,7 @@ API 경로는 아직 실제 키로 실행해 보지 않았습니다.
 python3 match.py --selftest     # 인용 검증 로직 (API 호출 없음)
 python3 claims.py --selftest
 python3 collect/pace.py --selftest         # 간격 범위·하루 상한·쉬는 기간 계산·차단 신호 분류
+python3 collect/aside_run.py --selftest    # Aside 실행기: BLOCKED 출력 → 쉬는 기간/수동 기록
 ```
 
 ## 지키는 선
