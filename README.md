@@ -16,7 +16,7 @@ flowchart LR
 
 ## 평가 (2026-12-21 실행, 모델 호출 없음)
 
-가상 인물의 원장(`eval/profile.eval.md`)과 사람이 라벨을 붙인 초안 문장 42개(`eval/cases.tsv`)로 `claims.py`를 돌린 결과입니다. 전체 표와 틀린 판정은 [`eval/RESULTS.md`](eval/RESULTS.md).
+가상 인물의 원장(`eval/profile.eval.md`)과 유형별 기대 판정을 미리 정해 둔 초안 문장 42개(`eval/cases.tsv`, Claude Code와 함께 작성)로 `claims.py`를 돌린 결과입니다. 전체 표와 틀린 판정은 [`eval/RESULTS.md`](eval/RESULTS.md).
 
 | 유형 | 문장 수 | 고치기 전 | 고친 뒤 |
 |---|---|---|---|

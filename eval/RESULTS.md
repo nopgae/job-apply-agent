@@ -1,6 +1,6 @@
 # claims.py 평가 결과
 
-실행: 2026-12-21, `python3 eval/run_eval.py` (모델 호출 없음). 원장은 가상 인물(eval/profile.eval.md), 문장 42개는 사람이 라벨을 붙였다(eval/cases.tsv).
+실행: 2026-12-21, `python3 eval/run_eval.py` (모델 호출 없음). 원장은 가상 인물(eval/profile.eval.md), 문장 42개와 기대 판정은 Claude Code와 함께 만들었다(eval/cases.tsv).
 
 ## 고치기 전 (claims.py: 금지 표현 + 원장에 없는 숫자)
 

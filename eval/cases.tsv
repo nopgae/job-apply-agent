@@ -1,4 +1,4 @@
-# 유형<TAB>기대(pass=통과해야 함, flag=잡아야 함)<TAB>초안 문장 — profile.eval.md 기준, 사람이 붙인 라벨
+# 유형<TAB>기대(pass=통과해야 함, flag=잡아야 함)<TAB>초안 문장 — profile.eval.md 기준, 기대 판정은 Claude Code와 함께 작성
 맞는 사실	pass	부트캠프 팀 프로젝트(5명)에서 백엔드 API를 맡았습니다.
 맞는 사실	pass	FastAPI로 예약 API를 만들고 PostgreSQL에 저장했습니다.
 맞는 사실	pass	PR마다 GitHub Actions로 테스트 38개가 돌게 했습니다.
