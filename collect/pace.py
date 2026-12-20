@@ -30,13 +30,19 @@ from pathlib import Path
 STATE = Path.home() / "work/resume/scrapers/pace"
 # 사이트: (간격 최소초, 최대초, 하루 요청 상한, 하루 검색어 상한). None = 상한 없음
 SITES: dict[str, tuple[int, int, int | None, int | None]] = {
-    "linkedin": (45, 90, 10, 2),    # 공개 검색(jobs-guest)
+    "linkedin": (45, 90, 20, 9),    # 공개 검색(jobs-guest). 검색 단위 = (검색어, 지역) 묶음. 12/15 사용자 결정으로 10·2 → 20·9
     "saramin": (8, 15, 40, None),
     "jobkorea": (8, 15, 40, None),
     "linkareer": (8, 15, 20, None),
     "wanted": (10, 20, None, 8),    # Aside. 검색어 하나 = 한 번 실행
     "jasoseol": (10, 20, 1, None),  # Aside. 하루 1회 실행
+    "linkedin_auth": (10, 20, 40, 5),  # 로그인 Aside로 LinkedIn Jobs 읽기(12/17 리더). 공개 검색 "linkedin" 쉼과 따로
 }
+# 회사 채용 홈페이지처럼 개인 지원 내역이 드러나는 사이트는 git에 올리지 않는 sites.local.json에 둔다.
+# 형식: {"사이트": [간격 최소초, 최대초, 하루 요청 상한, 하루 검색어 상한]} — sites.local.example.json 참고
+LOCAL = Path(__file__).with_name("sites.local.json")
+if LOCAL.exists():
+    SITES.update({k: tuple(v) for k, v in json.loads(LOCAL.read_text(encoding="utf-8")).items()})
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130 Safari/537.36"}
 TIMED = re.compile(r"비정상적(인)? ?(접근|요청|이용)|요청이 너무 많|Too Many Requests|접근(이|을)? ?(제한|차단)", re.I)
 MANUAL = re.compile(r"captcha|보안문자|로봇이 아닙니다|자동화된 (접근|요청|프로그램)", re.I)
@@ -194,7 +200,12 @@ def selftest() -> None:
     st["req"] = 40
     assert "상한" in refusal("saramin", st, req=1)
     st = load("linkedin", "2026-12-11")
-    assert refusal("linkedin", st, units=2) is None and "상한" in refusal("linkedin", st, units=3)
+    assert refusal("linkedin", st, units=9) is None and "상한" in refusal("linkedin", st, units=10)
+    st["req"] = 19
+    assert refusal("linkedin", st, req=1) is None
+    st["req"] = 20
+    assert "상한" in refusal("linkedin", st, req=1)
+    st["req"] = 0
     st["runs"] = 1
     assert "1번" in refusal("linkedin", st, run=True)
     # 차단 → 쉬는 날에는 막히고 그다음 날 열림
@@ -214,6 +225,15 @@ def selftest() -> None:
     assert signal(429, "https://x", "") == ("timed", "HTTP 429") and signal(403, "https://x", "")[0] == "timed"
     assert signal(999, "https://x", "")[0] == "manual"
     assert signal(200, "https://www.linkedin.com/authwall?trk=1", "")[0] == "manual"
+    # linkedin_auth: 공개 검색 쉼과 따로 센다
+    assert SITES["linkedin_auth"] == (10, 20, 40, 5)
+    block("linkedin", "timed", "HTTP 429", day="2026-12-16")
+    assert "쉼" in refusal("linkedin", load("linkedin", "2026-12-17"))
+    st = load("linkedin_auth", "2026-12-17")
+    assert refusal("linkedin_auth", st, req=1) is None
+    assert refusal("linkedin_auth", st, units=5) is None and "상한" in refusal("linkedin_auth", st, units=6)
+    st["req"] = 40
+    assert "상한" in refusal("linkedin_auth", st, req=1)
     print("selftest ok")
 
 

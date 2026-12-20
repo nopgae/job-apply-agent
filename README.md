@@ -22,7 +22,8 @@ AI로 자소서를 쓰면 해 본 적 없는 경험이 그럴듯하게 섞여 �
 | `collect/pace.py` | 모든 수집 요청이 거치는 속도 조절: 사이트별 잠금(한 번에 하나), 무작위 간격, 하루 요청·검색어 상한, 하루 1번 수집, 차단 시 쉬는 기간 (`--selftest`, 인자 없이 실행하면 오늘 사용량) |
 | `collect/sr.py` `det.py` | 사람인 검색 결과와 공고 본문 |
 | `collect/jk.py` `jkm.py` `jkd.py` | 잡코리아 검색 결과, 마감·경력 조건, 공고 본문 |
-| `collect/li.py` | LinkedIn 공개 검색과 공고 본문(`--detail`) |
+| `collect/li.py` | LinkedIn 공개 검색(`--location`으로 지역별, `--pages`)과 공고 본문(`--detail`) |
+| `collect/wait_until.py` | 제출 간격 대기: 직전 클릭 epoch + N초까지 숫자 비교로 기다림(`&&`로 제출 명령과 묶음) |
 | `collect/lk.py` | 링커리어 최신 공고 |
 | `collect/aside_run.py` | Aside로 여는 사이트 실행기: `aside_run.py wanted "검색어"`(원티드 신입·서울 검색어 하나), `aside_run.py jasoseol`. 스크립트가 `BLOCKED`를 내면 pace에 기록하고 멈춤 |
 | `collect/jasoseol_aside.js` | 자소설닷컴 검색 목록(5쪽, 쪽 사이 10~20초). 차단·보안문자가 보이면 `BLOCKED` 출력 |
@@ -83,7 +84,7 @@ python3 collect/aside_run.py --selftest    # Aside 실행기: BLOCKED 출력 →
 
   | 사이트 | 요청 사이 간격 | 하루 상한 |
   |---|---|---|
-  | LinkedIn 공개 검색 | 45~90초 | 요청 10회·검색어 2개 |
+  | LinkedIn 공개 검색 | 45~90초 | 요청 20회·검색 단위(검색어×지역) 9개 |
   | 사람인·잡코리아 | 8~15초 | 각 40회 |
   | 링커리어 | 8~15초 | 20회 |
   | 원티드(Aside) | 10~20초 | 검색어 8개 |

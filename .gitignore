@@ -5,3 +5,4 @@ out/
 drafts/
 .venv/
 __pycache__/
+collect/sites.local.json
