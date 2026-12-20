@@ -1,0 +1,28 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  selftest-and-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: selftest (표준 라이브러리만, 네트워크·모델 호출 없음)
+        run: |
+          python3 claims.py --selftest
+          python3 match.py --selftest
+          python3 collect/pace.py --selftest
+          python3 collect/aside_run.py --selftest
+          python3 collect/form_fill.py --selftest
+          python3 collect/li.py --selftest
+          python3 collect/wait_until.py --selftest
+      - name: match.py 끝까지 (가짜 claude)
+        run: python3 eval/test_match.py
+      - name: claims.py 평가 (재현율 0.70 미만이거나 오탐률 0.10 초과면 실패)
+        run: python3 eval/run_eval.py --min-recall 0.70 --max-fp 0.10 | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash -o pipefail {0}
